@@ -5,7 +5,7 @@ def cluster_embeddings(file_paths, embeddings):
     embeddings = normalize(embeddings)
 
     model = DBSCAN(
-        eps=0.15,
+        eps=0.25,
         min_samples=2,
         metric='cosine'
     )

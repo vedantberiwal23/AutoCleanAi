@@ -10,18 +10,16 @@ from deletion_manager import move_to_quarantine
 import numpy as np
 
 
-# 🔥 FOLDERS TO SCAN
 folders_to_scan = [
-    r"C:\Users\Beriwal\Downloads",
-    r"C:\Users\Beriwal\Desktop"
+    r"C:\Users\Beriwal\Documents\testttttt"
 ]
 
 
-def ask_confirmation():
+def ask_yes_no(question):
     while True:
-        confirm = input("Remove duplicates except best file? (yes/no): ").strip().lower()
-        if confirm in ["yes", "no"]:
-            return confirm
+        choice = input(question).strip().lower()
+        if choice in ["yes", "no"]:
+            return choice
         else:
             print("Please type 'yes' or 'no'.")
 
@@ -35,7 +33,7 @@ def run_cleanup():
     all_files = []
 
     # ----------------------------
-    # SCAN ALL TARGET FOLDERS
+    # SCAN
     # ----------------------------
     for folder in folders_to_scan:
         print(f"Scanning: {folder}")
@@ -47,7 +45,7 @@ def run_cleanup():
         return
 
     # ==================================================
-    # 1️⃣ EXACT DUPLICATE DETECTION
+    # 1️⃣ EXACT DUPLICATES (NOW ASKS USER)
     # ==================================================
     print("\nChecking exact duplicates (SHA-256)...")
 
@@ -61,24 +59,26 @@ def run_cleanup():
             print("   ", file)
         print("Similarity: 100.00%")
 
-        confirm = ask_confirmation()
+        choice = ask_yes_no(
+            "Do you want to delete extra exact copies and keep only one? (yes/no): "
+        )
 
-        if confirm == "yes":
+        if choice == "yes":
             for file in group:
                 if file != best:
                     move_to_quarantine(file)
-            print("Duplicates moved to quarantine.")
+            print("Exact duplicate copies removed.\n")
         else:
-            print("Skipped this group.")
+            print("All exact duplicates kept.\n")
 
-    # Re-scan after exact duplicate removal
+    # Re-scan after exact duplicate handling
     all_files = []
     for folder in folders_to_scan:
         files = scan_folder(folder)
         all_files.extend(files)
 
     # ==================================================
-    # 2️⃣ IMAGE NEAR DUPLICATES (AI)
+    # 2️⃣ IMAGE NEAR DUPLICATES
     # ==================================================
     print("\nProcessing image files...")
 
@@ -104,9 +104,8 @@ def run_cleanup():
             paths = [item[0] for item in cluster]
             emb_list = [item[1] for item in cluster]
 
-            best = select_best_file(paths)
+            print("\nNear-Duplicate Image Cluster Found:")
 
-            print("\nImage Duplicate Cluster Found:")
             for i in range(len(paths)):
                 for j in range(i + 1, len(paths)):
                     similarity = calculate_similarity(
@@ -115,18 +114,21 @@ def run_cleanup():
                     )
                     print(f"{paths[i]} <-> {paths[j]} : {similarity:.2f}% similar")
 
-            confirm = ask_confirmation()
+            choice = ask_yes_no(
+                "Do you want to delete the similar image and keep only one? (yes/no): "
+            )
 
-            if confirm == "yes":
+            if choice == "yes":
+                best = select_best_file(paths)
                 for file in paths:
                     if file != best:
                         move_to_quarantine(file)
-                print("Image duplicates moved to quarantine.")
+                print("Similar image removed.\n")
             else:
-                print("Skipped image cluster.")
+                print("Both images kept.\n")
 
     # ==================================================
-    # 3️⃣ DOCUMENT NEAR DUPLICATES (TXT / PDF / DOCX)
+    # 3️⃣ DOCUMENT NEAR DUPLICATES
     # ==================================================
     print("\nProcessing document files...")
 
@@ -152,9 +154,8 @@ def run_cleanup():
             paths = [item[0] for item in cluster]
             emb_list = [item[1] for item in cluster]
 
-            best = select_best_file(paths)
+            print("\nNear-Duplicate Document Cluster Found:")
 
-            print("\nDocument Duplicate Cluster Found:")
             for i in range(len(paths)):
                 for j in range(i + 1, len(paths)):
                     similarity = calculate_similarity(
@@ -163,17 +164,20 @@ def run_cleanup():
                     )
                     print(f"{paths[i]} <-> {paths[j]} : {similarity:.2f}% similar")
 
-            confirm = ask_confirmation()
+            choice = ask_yes_no(
+                "Do you want to delete the similar document and keep only one? (yes/no): "
+            )
 
-            if confirm == "yes":
+            if choice == "yes":
+                best = select_best_file(paths)
                 for file in paths:
                     if file != best:
                         move_to_quarantine(file)
-                print("Document duplicates moved to quarantine.")
+                print("Similar document removed.\n")
             else:
-                print("Skipped document cluster.")
+                print("Both documents kept.\n")
 
-    print("\nCleanup cycle complete.\n")
+    print("Cleanup complete.\n")
 
 
 if __name__ == "__main__":

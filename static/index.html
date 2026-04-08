@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoClean AI — Intelligent Storage Manager</title>
+    <meta name="description" content="AI-powered storage management assistant that detects duplicates, cleans files, and optimizes your disk space.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="bg-mesh">
+    <!-- Sidebar -->
+    <nav id="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-icon">
+                <span>AC</span>
+            </div>
+            <span class="brand-text">AutoClean</span>
+        </div>
+
+        <div class="nav-links">
+            <a href="#" class="nav-link active" data-view="dashboard" id="nav-dashboard">
+                <i class="fas fa-layer-group"></i>
+                <span>Overview</span>
+            </a>
+            <a href="#" class="nav-link" data-view="duplicates" id="nav-duplicates">
+                <i class="fas fa-compress"></i>
+                <span>Analysis</span>
+                <span class="nav-badge" id="badge-duplicates" style="display:none">0</span>
+            </a>
+            <a href="#" class="nav-link" data-view="agent" id="nav-agent">
+                <i class="fas fa-terminal"></i>
+                <span>Assistant</span>
+            </a>
+            <a href="#" class="nav-link" data-view="quarantine" id="nav-quarantine">
+                <i class="fas fa-vault"></i>
+                <span>Vault</span>
+                <span class="nav-badge" id="badge-quarantine" style="display:none">0</span>
+            </a>
+            <a href="#" class="nav-link" data-view="logs" id="nav-logs">
+                <i class="fas fa-timeline"></i>
+                <span>Activity</span>
+            </a>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="status-indicator" id="status-indicator">
+                <div class="status-dot"></div>
+                <span>System Ready</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main id="main-content">
+        <!-- Header -->
+        <header id="app-header">
+            <div class="header-left">
+                <h1 id="page-title">Overview</h1>
+            </div>
+            <div class="header-right">
+                <div class="scan-bar">
+                    <div class="scan-input-wrapper">
+                        <i class="fas fa-folder-open"></i>
+                        <input type="text" id="folder-input" placeholder="Enter folder path to scan..." autocomplete="off">
+                    </div>
+                    <button id="scan-btn" class="btn-primary">
+                        <i class="fas fa-magnifying-glass"></i>
+                        <span>Scan</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dashboard View -->
+        <section id="view-dashboard" class="view active">
+            <div class="stats-grid scroll-animate">
+                <div class="stat-card" id="stat-files">
+                    <div class="stat-icon"><i class="fas fa-file"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="stat-files-count">--</span>
+                        <span class="stat-label">Total Files</span>
+                    </div>
+                </div>
+                <div class="stat-card" id="stat-size">
+                    <div class="stat-icon accent-purple"><i class="fas fa-database"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="stat-size-value">--</span>
+                        <span class="stat-label">Total Size</span>
+                    </div>
+                </div>
+                <div class="stat-card" id="stat-duplicates">
+                    <div class="stat-icon accent-orange"><i class="fas fa-clone"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="stat-dup-count">0</span>
+                        <span class="stat-label">Duplicate Groups</span>
+                    </div>
+                </div>
+                <div class="stat-card" id="stat-quarantine">
+                    <div class="stat-icon accent-red"><i class="fas fa-shield-halved"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="stat-quarantine-count">0</span>
+                        <span class="stat-label">In Quarantine</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <div class="panel scroll-animate delay-1" id="category-panel">
+                    <div class="panel-header">
+                        <h3><i class="fas fa-chart-simple"></i> Structure</h3>
+                    </div>
+                    <div class="panel-body" id="category-chart">
+                        <div class="empty-state">
+                            <i class="fas fa-folder-open"></i>
+                            <p>Scan a folder to see file breakdown</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="panel scroll-animate delay-2" id="largest-panel">
+                    <div class="panel-header">
+                        <h3><i class="fas fa-hdd"></i> Footprint</h3>
+                    </div>
+                    <div class="panel-body" id="largest-files">
+                        <div class="empty-state">
+                            <i class="fas fa-file-arrow-up"></i>
+                            <p>Scan a folder to see largest files</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Duplicates View -->
+        <section id="view-duplicates" class="view">
+            <div class="view-toolbar">
+                <button id="find-duplicates-btn" class="btn-primary">
+                    <i class="fas fa-search"></i>
+                    <span>Find Duplicates</span>
+                </button>
+                <button id="delete-all-exact-btn" class="btn-danger" style="display:none">
+                    <i class="fas fa-trash"></i>
+                    <span>Delete All Exact Duplicates</span>
+                </button>
+            </div>
+
+            <div id="duplicates-loading" class="loading-state" style="display:none">
+                <div class="spinner"></div>
+                <p>Analyzing files for duplicates... This may take a moment.</p>
+            </div>
+
+            <div id="duplicates-results">
+                <div class="empty-state">
+                    <i class="fas fa-clone"></i>
+                    <p>Click "Find Duplicates" to detect duplicate files</p>
+                    <p class="empty-sub">Make sure to scan a folder first</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- AI Agent View -->
+        <section id="view-agent" class="view">
+            <div class="chat-container scroll-animate">
+                <div class="chat-messages" id="chat-messages">
+                    <div class="chat-welcome">
+                        <div class="welcome-icon">
+                            <span>AC</span>
+                        </div>
+                        <h2>How can I help?</h2>
+                        <p>Interact using natural commands.</p>
+                        <div class="suggestions">
+                            <button class="suggestion-chip" onclick="sendSuggestion('Scan my Documents folder and tell me what you find')">Review Directory</button>
+                            <button class="suggestion-chip" onclick="sendSuggestion('Find all duplicate files and tell me how much space I can save')">Analyze Redundancy</button>
+                            <button class="suggestion-chip" onclick="sendSuggestion('Delete all exact duplicate files')">Execute Cleanup</button>
+                            <button class="suggestion-chip" onclick="sendSuggestion('What files are in quarantine?')">Inspect Vault</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="chat-input-area">
+                    <div class="chat-input-wrapper">
+                        <textarea id="chat-input" placeholder="Ask me to scan, find duplicates, delete files, or restore..." rows="1"></textarea>
+                        <button id="chat-send-btn" class="btn-send">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Quarantine View -->
+        <section id="view-quarantine" class="view">
+            <div class="view-toolbar">
+                <button id="refresh-quarantine-btn" class="btn-secondary">
+                    <i class="fas fa-refresh"></i>
+                    <span>Refresh</span>
+                </button>
+                <div class="quarantine-stats">
+                    <span id="quarantine-total">0 files</span>
+                    <span class="separator">•</span>
+                    <span id="quarantine-size">0 B</span>
+                </div>
+            </div>
+            <div id="quarantine-list">
+                <div class="empty-state">
+                    <i class="fas fa-shield-halved"></i>
+                    <p>No files in quarantine</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Logs View -->
+        <section id="view-logs" class="view">
+            <div class="view-toolbar">
+                <button id="refresh-logs-btn" class="btn-secondary">
+                    <i class="fas fa-refresh"></i>
+                    <span>Refresh</span>
+                </button>
+                <input type="text" id="log-filter" class="filter-input" placeholder="Filter logs...">
+            </div>
+            <div id="logs-list">
+                <div class="empty-state">
+                    <i class="fas fa-clock-rotate-left"></i>
+                    <p>No logs yet</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Confirm Modal -->
+    <div id="confirm-modal" class="modal">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">Confirm Action</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <p>Are you sure?</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+                <button class="btn-danger" id="modal-confirm-btn">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <script src="/app.js"></script>
+</body>
+</html>
